@@ -1,0 +1,121 @@
+{
+  "location": {
+    "latitude": 12.9716,
+    "longitude": 77.5946,
+    "timestamp": "2026-02-22T17:20:48.717136"
+  },
+  "current_conditions": {
+    "temperature": 28.5,
+    "humidity": 65,
+    "pressure": 1013,
+    "wind_speed": 3.2,
+    "rain_1h": 0,
+    "rain_3h": 0,
+    "timestamp": "2026-02-22T17:20:29.973690"
+  },
+  "forecast": [
+    {
+      "datetime": "2026-02-22T17:20:35.289107",
+      "temperature": 28.5,
+      "humidity": 60.0,
+      "rain": 0.0,
+      "description": "Partly cloudy"
+    },
+    {
+      "datetime": "2026-02-22T20:20:35.289122",
+      "temperature": 30.05,
+      "humidity": 61.25,
+      "rain": 0.0,
+      "description": "Partly cloudy"
+    },
+    {
+      "datetime": "2026-02-22T23:20:35.289127",
+      "temperature": 31.6,
+      "humidity": 62.5,
+      "rain": 0.0,
+      "description": "Partly cloudy"
+    },
+    {
+      "datetime": "2026-02-23T02:20:35.289130",
+      "temperature": 33.15,
+      "humidity": 63.75,
+      "rain": 0.0,
+      "description": "Partly cloudy"
+    },
+    {
+      "datetime": "2026-02-23T05:20:35.289133",
+      "temperature": 34.7,
+      "humidity": 65.0,
+      "rain": 0.0,
+      "description": "Partly cloudy"
+    },
+    {
+      "datetime": "2026-02-23T08:20:35.289136",
+      "temperature": 33.75,
+      "humidity": 66.25,
+      "rain": 1.0,
+      "description": "Light rain"
+    },
+    {
+      "datetime": "2026-02-23T11:20:35.289138",
+      "temperature": 32.8,
+      "humidity": 67.5,
+      "rain": 1.0,
+      "description": "Light rain"
+    },
+    {
+      "datetime": "2026-02-23T14:20:35.289140",
+      "temperature": 31.85,
+      "humidity": 68.75,
+      "rain": 1.0,
+      "description": "Light rain"
+    }
+  ],
+  "regional_data": {
+    "state": "Karnataka",
+    "district": "Bangalore",
+    "date": "2026-02-22",
+    "rainfall_mm": 15.2,
+    "normal_rainfall_mm": 12.8,
+    "departure_percent": 18.75,
+    "status": "above_normal"
+  },
+  "satellite_data": {
+    "lst_day": 35.2,
+    "lst_night": 22.8,
+    "date": "2026-02-22",
+    "coordinates": [
+      77.5946,
+      12.9716
+    ]
+  },
+  "air_quality": {
+    "aqi": 85,
+    "pm25": 28,
+    "pm10": 45,
+    "o3": 65,
+    "no2": 32,
+    "so2": 15,
+    "dominant_pollutant": "pm25",
+    "timestamp": "2026-02-22T17:20:48.717126"
+  },
+  "infrastructure": {
+    "road_quality_index": 6.2,
+    "drainage_index": 4.8,
+    "building_compliance_rate": 0.75,
+    "coordinates": [
+      77.5946,
+      12.9716
+    ],
+    "timestamp": "2026-02-22T17:20:48.717134"
+  },
+  "derived_metrics": {
+    "heat_stress_index": 0.02,
+    "rainfall_intensity": 0,
+    "temperature_range": 12.4,
+    "humidity_stress": 0.65,
+    "wind_stress": 0.16,
+    "air_quality_risk": 0.425,
+    "composite_risk_score": 0.091
+  }
+}

@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ClimateRisk AI - Integrated Enterprise Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --navy-dark: #0a192f;
+            --navy-medium: #112240;
+            --navy-light: #1e3a5f;
+            --teal-primary: #00d4aa;
+            --teal-secondary: #00a884;
+            --teal-accent: #00f5c9;
+            --red-risk: #ff4d6d;
+            --yellow-risk: #ffd166;
+            --green-risk: #06d6a0;
+            --glass-bg: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --text-primary: #ffffff;
+            --text-secondary: #a0aec0;
+            --text-tertiary: #718096;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy-medium) 100%);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+            font-feature-settings: "cv02","cv03","cv04","cv11";
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--navy-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(0, 212, 170, 0.3);
+            border-top: 3px solid var(--teal-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 16px;
+            color: var(--text-secondary);
+        }
+
+        /* Top Navigation Bar */
+        .top-nav {
+            height: 64px;
+            background: rgba(10, 25, 47, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            padding: 0 32px;
+            position: relative;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 20px;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            background: linear-gradient(135deg, var(--teal-primary), var(--teal-accent));
+            border-radius: 8px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-icon::before {
+            content: "📍";
+            font-size: 14px;
+        }
+
+        .logo-icon::after {
+            content: "";
+            position: absolute;
+            bottom: 2px;
+            right: 2px;
+            width: 8px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 1px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 32px;
+            margin-left: 48px;
+        }
+
+        .nav-tab {
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: var(--glass-bg);
+        }
+
+        .nav-tab.active {
+            color: var(--teal-primary);
+            background: rgba(0, 212, 170, 0.12);
+        }
+
+        .nav-tab.active::after {
+            content: "";
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 24px;
+            height: 2px;
+            background: var(--teal-primary);
+            border-radius: 1px;
+        }
+
+        .nav-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .api-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-connected {
+            background: rgba(6, 214, 160, 0.2);
+            color: #06d6a0;
+            border: 1px solid rgba(6, 214, 160, 0.3);
+        }
+
+        .status-disconnected {
+            background: rgba(255, 77, 109, 0.2);
+            color: #ff4d6d;
+            border: 1px solid rgba(255, 77, 109, 0.3);
+        }
+
+        /* Main Layout */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 320px 1fr 380px;
+            grid-template-rows: 1fr 80px;
+            height: calc(100vh - 64px);
+        }
+
+        /* Left Sidebar */
+        .sidebar {
+            background: rgba(17, 34, 64, 0.6);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        .search-container {
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 14px 16px 14px 48px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            backdrop-filter: blur(10px);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-tertiary);
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, var(--teal-primary), var(--teal-accent));
+            color: var(--navy-dark);
+            border: none;
+            border-radius: 12px;
+            padding: 16px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 212, 170, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 170, 0.4);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .analyze-btn .spinner {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(10, 25, 47, 0.3);
+            border-top: 2px solid var(--navy-dark);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        .analyze-btn.loading .spinner {
+            display: block;
+        }
+
+        .analyze-btn.loading .btn-text {
+            opacity: 0;
+        }
+
+        .risk-gauge-container {
+            text-align: center;
+        }
+
+        .risk-gauge {
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+
+        .gauge-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: conic-gradient(
+                var(--green-risk) 0deg 120deg,
+                var(--yellow-risk) 120deg 240deg,
+                var(--red-risk) 240deg 360deg
+            );
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-inner {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: var(--navy-medium);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-value {
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--teal-primary), var(--teal-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .gauge-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .risk-label {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+
+        .risk-low { color: var(--green-risk); }
+        .risk-moderate { color: var(--yellow-risk); }
+        .risk-high { color: var(--red-risk); }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--text-tertiary);
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-low { background: var(--green-risk); }
+        .legend-moderate { background: var(--yellow-risk); }
+        .legend-high { background: var(--red-risk); }
+
+        /* Main Map Panel */
+        .map-container {
+            position: relative;
+            background: var(--navy-dark);
+            overflow: hidden;
+        }
+
+        .satellite-map {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #1a365d, #2d3748);
+            position: relative;
+        }
+
+        .map-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 40%, rgba(0, 212, 170, 0.1) 0%, transparent 70%);
+        }
+
+        .property-marker {
+            position: absolute;
+            width: 24px;
+            height: 24px;
+            background: var(--red-risk);
+            border-radius: 50%;
+            border: 2px solid white;
+            box-shadow: 0 0 0 4px rgba(255, 77, 109, 0.3);
+            cursor: pointer;
+            top: 45%;
+            left: 55%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .marker-popup {
+            position: absolute;
+            background: rgba(17, 34, 64, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 16px;
+            width: 220px;
+            top: 35%;
+            left: 60%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+        }
+
+        .popup-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .popup-score {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .popup-risk {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .zoom-controls {
+            position: absolute;
+            right: 24px;
+            bottom: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            background: rgba(17, 34, 64, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .zoom-btn:hover {
+            background: var(--glass-bg);
+            color: var(--text-primary);
+        }
+
+        .map-attribution {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            font-size: 10px;
+            color: var(--text-tertiary);
+        }
+
+        /* Right Analytics Panel */
+        .analytics-panel {
+            background: rgba(17, 34, 64, 0.6);
+            backdrop-filter: blur(20px);
+            border-left: 1px solid var(--glass-border);
+            padding: 32px 24px;
+            overflow-y: auto;
+        }
+
+        .analytics-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .analytics-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, var(--teal-primary), var(--teal-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 8px 0;
+            background: linear-gradient(135deg, var(--teal-primary), var(--teal-accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .chart-container {
+            height: 80px;
+            margin-top: 16px;
+            position: relative;
+        }
+
+        .line-chart {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 212, 170, 0.1), transparent);
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chart-line {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 60%;
+            background: linear-gradient(90deg, var(--teal-primary), var(--teal-accent));
+            clip-path: polygon(0% 100%, 20% 60%, 40% 70%, 60% 40%, 80% 50%, 100% 30%, 100% 100%);
+        }
+
+        .bar-chart {
+            display: flex;
+            align-items: end;
+            gap: 8px;
+            height: 60px;
+            margin-top: 16px;
+        }
+
+        .bar {
+            flex: 1;
+            background: linear-gradient(to top, var(--teal-primary), var(--teal-accent));
+            border-radius: 4px 4px 0 0;
+            min-height: 8px;
+        }
+
+        .forecast-container {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .forecast-day {
+            text-align: center;
+            padding: 12px 8px;
+            background: var(--glass-bg);
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .forecast-icon {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .forecast-temp {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .forecast-rain {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Bottom Section */
+        .bottom-bar {
+            grid-column: 1 / -1;
+            background: rgba(10, 25, 47, 0.8);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 32px;
+        }
+
+        .export-btn {
+            background: linear-gradient(90deg, var(--teal-primary), var(--teal-accent));
+            color: var(--navy-dark);
+            border: none;
+            border-radius: 12px;
+            padding: 16px 32px;
+            font-weight: 600;
+            font-size: 15px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 20px rgba(0, 212, 170, 0.3);
+        }
+
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 170, 0.4);
+        }
+
+        .gradient-accent {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--teal-primary), var(--teal-accent), transparent);
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification-success {
+            background: rgba(6, 214, 160, 0.9);
+            color: #0a192f;
+        }
+
+        .notification-error {
+            background: rgba(255, 77, 109, 0.9);
+            color: #0a192f;
+        }
+
+        .notification-info {
+            background: rgba(0, 212, 170, 0.9);
+            color: #0a192f;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Connecting to ClimateRisk AI backend...</div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <nav class="top-nav">
+        <div class="logo">
+            <div class="logo-icon"></div>
+            <span>ClimateRisk AI</span>
+        </div>
+        
+        <div class="nav-tabs">
+            <div class="nav-tab active">Dashboard</div>
+            <div class="nav-tab">Portfolio Analytics</div>
+            <div class="nav-tab">Risk Reports</div>
+            <div class="nav-tab">API</div>
+            <div class="nav-tab">Settings</div>
+        </div>
+        
+        <div class="nav-right">
+            <div class="api-status status-connected" id="apiStatus">
+                <i class="fas fa-circle"></i>
+                <span>API Connected</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Dashboard Layout -->
+    <div class="dashboard-container">
+        <!-- Left Sidebar -->
+        <div class="sidebar">
+            <div class="search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" class="search-input" id="locationInput" placeholder="Enter address or coordinates (12.9716, 77.5946)">
+            </div>
+            
+            <button class="analyze-btn" id="analyzeBtn">
+                <span class="btn-text"><i class="fas fa-water"></i> Analyze Flood Risk</span>
+                <div class="spinner"></div>
+            </button>
+            
+            <div class="risk-gauge-container">
+                <div class="risk-gauge">
+                    <div class="gauge-circle">
+                        <div class="gauge-inner">
+                            <div class="gauge-value" id="riskScore">0</div>
+                            <div class="gauge-label">Risk Score</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="risk-label risk-low" id="riskLabel">LOW RISK</div>
+                
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color legend-low"></div>
+                        <span>Low</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color legend-moderate"></div>
+                        <span>Mod</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color legend-high"></div>
+                        <span>High</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Map Panel -->
+        <div class="map-container">
+            <div class="satellite-map">
+                <div class="map-overlay"></div>
+                <div class="property-marker"></div>
+                <div class="marker-popup" id="markerPopup">
+                    <div class="popup-title">Property Risk Assessment</div>
+                    <div class="popup-score" id="popupScore">0</div>
+                    <div class="popup-risk" id="popupRisk">Risk Level</div>
+                </div>
+            </div>
+            
+            <div class="zoom-controls">
+                <div class="zoom-btn">
+                    <i class="fas fa-plus"></i>
+                </div>
+                <div class="zoom-btn">
+                    <i class="fas fa-minus"></i>
+                </div>
+            </div>
+            
+            <div class="map-attribution">© ClimateRisk AI 2024 | Real-time Data</div>
+        </div>
+
+        <!-- Right Analytics Panel -->
+        <div class="analytics-panel">
+            <div class="analytics-card">
+                <div class="card-title">
+                    <div class="card-icon">🌡️</div>
+                    Current Temperature
+                </div>
+                <div class="metric-value" id="temperatureValue">--°C</div>
+                <div class="metric-label">Live Weather Data</div>
+            </div>
+            
+            <div class="analytics-card">
+                <div class="card-title">
+                    <div class="card-icon">💧</div>
+                    Humidity Level
+                </div>
+                <div class="metric-value" id="humidityValue">--%</div>
+                <div class="metric-label">Current Moisture</div>
+            </div>
+            
+            <div class="analytics-card">
+                <div class="card-title">
+                    <div class="card-icon">💨</div>
+                    Wind Speed
+                </div>
+                <div class="metric-value" id="windValue">-- m/s</div>
+                <div class="metric-label">Current Conditions</div>
+            </div>
+            
+            <div class="analytics-card">
+                <div class="card-title">
+                    <div class="card-icon">🌧️</div>
+                    Air Quality
+                </div>
+                <div class="metric-value" id="aqiValue">--</div>
+                <div class="metric-label">AQI Index</div>
+            </div>
+            
+            <div class="analytics-card">
+                <div class="card-title">
+                    <div class="card-icon">📈</div>
+                    Risk Metrics
+                </div>
+                <div class="metric-label">Heat Risk: <span id="heatRisk">--</span></div>
+                <div class="metric-label">Flood Risk: <span id="floodRisk">--</span></div>
+                <div class="metric-label">Air Quality Risk: <span id="airRisk">--</span></div>
+            </div>
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="bottom-bar">
+            <button class="export-btn" id="exportBtn">
+                <i class="fas fa-file-export"></i>
+                Export Risk Report
+            </button>
+            <div class="gradient-accent"></div>
+        </div>
+    </div>
+
+    <script>
+        class IntegratedClimateDashboard {
+            constructor() {
+                this.apiBaseUrl = 'http://localhost:8001';
+                this.isConnected = false;
+                this.currentData = null;
+                this.init();
+            }
+
+            async init() {
+                await this.checkApiConnection();
+                this.setupEventListeners();
+                this.hideLoadingOverlay();
+            }
+
+            async checkApiConnection() {
+                try {
+                    const response = await fetch(`${this.apiBaseUrl}/api/health`);
+                    if (response.ok) {
+                        this.isConnected = true;
+                        this.updateApiStatus(true);
+                        this.showNotification('Backend API connected successfully', 'success');
+                    } else {
+                        throw new Error('API health check failed');
+                    }
+                } catch (error) {
+                    console.error('API Connection Error:', error);
+                    this.isConnected = false;
+                    this.updateApiStatus(false);
+                    this.showNotification('Unable to connect to backend API', 'error');
+                }
+            }
+
+            updateApiStatus(connected) {
+                const statusElement = document.getElementById('apiStatus');
+                if (connected) {
+                    statusElement.className = 'api-status status-connected';
+                    statusElement.innerHTML = '<i class="fas fa-circle"></i> <span>API Connected</span>';
+                } else {
+                    statusElement.className = 'api-status status-disconnected';
+                    statusElement.innerHTML = '<i class="fas fa-circle"></i> <span>API Disconnected</span>';
+                }
+            }
+
+            setupEventListeners() {
+                // Analyze button
+                document.getElementById('analyzeBtn').addEventListener('click', () => this.performRiskAnalysis());
+                
+                // Location input
+                document.getElementById('locationInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.performRiskAnalysis();
+                    }
+                });
+                
+                // Export button
+                document.getElementById('exportBtn').addEventListener('click', () => this.exportRiskReport());
+                
+                // Map marker interaction
+                const marker = document.querySelector('.property-marker');
+                const popup = document.getElementById('markerPopup');
+                
+                marker.addEventListener('mouseenter', () => {
+                    if (this.currentData) {
+                        popup.style.opacity = '1';
+                        popup.style.transform = 'translateY(0)';
+                    }
+                });
+                
+                marker.addEventListener('mouseleave', () => {
+                    popup.style.opacity = '0';
+                    popup.style.transform = 'translateY(10px)';
+                });
+            }
+
+            async performRiskAnalysis() {
+                if (!this.isConnected) {
+                    this.showNotification('API connection required for risk analysis', 'error');
+                    return;
+                }
+
+                const locationInput = document.getElementById('locationInput');
+                const analyzeBtn = document.getElementById('analyzeBtn');
+                const locationValue = locationInput.value.trim();
+
+                if (!locationValue) {
+                    this.showNotification('Please enter a location (coordinates or address)', 'error');
+                    return;
+                }
+
+                // Parse coordinates or use default
+                let lat = 12.9716, lon = 77.5946;
+                if (locationValue.includes(',')) {
+                    const coords = locationValue.split(',').map(c => parseFloat(c.trim()));
+                    if (coords.length === 2 && !isNaN(coords[0]) && !isNaN(coords[1])) {
+                        [lat, lon] = coords;
+                    }
+                }
+
+                // Show loading state
+                analyzeBtn.disabled = true;
+                analyzeBtn.classList.add('loading');
+
+                try {
+                    const response = await fetch(`${this.apiBaseUrl}/api/risk-assessment`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            latitude: lat,
+                            longitude: lon,
+                            location_name: `Location (${lat}, ${lon})`
+                        })
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`API request failed: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    this.updateDashboardWithRealData(data);
+                    this.showNotification('Risk analysis completed successfully', 'success');
+                    
+                } catch (error) {
+                    console.error('Analysis Error:', error);
+                    this.showNotification('Failed to perform risk analysis', 'error');
+                } finally {
+                    // Reset button state
+                    analyzeBtn.disabled = false;
+                    analyzeBtn.classList.remove('loading');
+                }
+            }
+
+            updateDashboardWithRealData(data) {
+                this.currentData = data;
+                
+                // Update risk gauge
+                const riskScore = Math.round(data.risk_metrics.overall_risk_score * 100);
+                this.animateRiskGauge(riskScore);
+                this.updateRiskLabel(riskScore);
+                
+                // Update weather metrics
+                const climate = data.climate_data.current_conditions;
+                document.getElementById('temperatureValue').textContent = `${climate.temperature}°C`;
+                document.getElementById('humidityValue').textContent = `${climate.humidity}%`;
+                document.getElementById('windValue').textContent = `${climate.wind_speed} m/s`;
+                document.getElementById('aqiValue').textContent = data.climate_data.air_quality.aqi || '--';
+                
+                // Update risk metrics
+                document.getElementById('heatRisk').textContent = data.risk_metrics.heat_risk.toFixed(3);
+                document.getElementById('floodRisk').textContent = data.risk_metrics.flood_risk.toFixed(3);
+                document.getElementById('airRisk').textContent = data.risk_metrics.air_quality_risk.toFixed(3);
+                
+                // Update map popup
+                document.getElementById('popupScore').textContent = riskScore;
+                document.getElementById('popupRisk').textContent = data.risk_level + ' RISK';
+                
+                // Update risk gauge display
+                const riskScoreElement = document.getElementById('riskScore');
+                riskScoreElement.textContent = riskScore;
+                
+                // Style based on risk level
+                const riskLabel = document.getElementById('riskLabel');
+                const riskLevel = data.risk_level;
+                
+                if (riskLevel === 'LOW') {
+                    riskLabel.className = 'risk-label risk-low';
+                } else if (riskLevel === 'MODERATE') {
+                    riskLabel.className = 'risk-label risk-moderate';
+                } else {
+                    riskLabel.className = 'risk-label risk-high';
+                }
+            }
+
+            animateRiskGauge(targetValue) {
+                const riskScoreElement = document.getElementById('riskScore');
+                let currentValue = 0;
+                const increment = targetValue > 0 ? Math.max(1, Math.floor(targetValue / 20)) : 1;
+                const interval = setInterval(() => {
+                    currentValue = Math.min(currentValue + increment, targetValue);
+                    riskScoreElement.textContent = currentValue;
+                    if (currentValue >= targetValue) {
+                        clearInterval(interval);
+                        riskScoreElement.textContent = targetValue;
+                    }
+                }, 50);
+            }
+
+            updateRiskLabel(riskScore) {
+                const riskLabel = document.getElementById('riskLabel');
+                if (riskScore < 30) {
+                    riskLabel.textContent = 'LOW RISK';
+                    riskLabel.className = 'risk-label risk-low';
+                } else if (riskScore < 70) {
+                    riskLabel.textContent = 'MODERATE RISK';
+                    riskLabel.className = 'risk-label risk-moderate';
+                } else {
+                    riskLabel.textContent = 'HIGH RISK';
+                    riskLabel.className = 'risk-label risk-high';
+                }
+            }
+
+            exportRiskReport() {
+                if (!this.currentData) {
+                    this.showNotification('No risk data available to export', 'error');
+                    return;
+                }
+
+                // Create a downloadable JSON report
+                const reportData = {
+                    generated_at: new Date().toISOString(),
+                    location: this.currentData.location,
+                    risk_assessment: this.currentData.risk_metrics,
+                    climate_data: this.currentData.climate_data,
+                    risk_level: this.currentData.risk_level
+                };
+
+                const blob = new Blob([JSON.stringify(reportData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `climate-risk-report-${Date.now()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                this.showNotification('Risk report exported successfully', 'success');
+            }
+
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = `notification notification-${type} show`;
+                notification.innerHTML = `
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+                    <span>${message}</span>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                // Remove after delay
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.remove();
+                        }
+                    }, 300);
+                }, 4000);
+            }
+
+            hideLoadingOverlay() {
+                const overlay = document.getElementById('loadingOverlay');
+                setTimeout(() => {
+                    overlay.style.opacity = '0';
+                    setTimeout(() => {
+                        overlay.style.display = 'none';
+                    }, 500);
+                }, 1000);
+            }
+        }
+
+        // Initialize the integrated dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            window.integratedDashboard = new IntegratedClimateDashboard();
+        });
+    </script>
+</body>
+</html>

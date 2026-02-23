@@ -1,0 +1,71 @@
+{
+  "api_base_url": "http://localhost:8000",
+  "default_locations": [
+    {
+      "id": "loc_1",
+      "name": "Bangalore Palace Area",
+      "city": "Bangalore",
+      "state": "Karnataka",
+      "latitude": 12.9983,
+      "longitude": 77.5946,
+      "elevation": 920.0
+    },
+    {
+      "id": "loc_2", 
+      "name": "Mumbai Financial District",
+      "city": "Mumbai",
+      "state": "Maharashtra",
+      "latitude": 19.0760,
+      "longitude": 72.8777,
+      "elevation": 12.0
+    },
+    {
+      "id": "loc_3",
+      "name": "Chennai IT Corridor",
+      "city": "Chennai",
+      "state": "Tamil Nadu", 
+      "latitude": 13.0827,
+      "longitude": 80.2707,
+      "elevation": 6.0
+    },
+    {
+      "id": "loc_4",
+      "name": "Delhi NCR Office",
+      "city": "New Delhi",
+      "state": "Delhi",
+      "latitude": 28.6139,
+      "longitude": 77.2090,
+      "elevation": 216.0
+    }
+  ],
+  "sample_risks": [
+    {
+      "location_id": "loc_1",
+      "flood_risk": 0.295,
+      "heat_risk": 0.65,
+      "overall_risk": "low",
+      "recommendation": "Low risk - Standard due diligence sufficient"
+    },
+    {
+      "location_id": "loc_2", 
+      "flood_risk": 0.450,
+      "heat_risk": 0.65,
+      "overall_risk": "medium",
+      "recommendation": "Moderate risk - Enhanced risk management advised"
+    },
+    {
+      "location_id": "loc_3",
+      "flood_risk": 0.520,
+      "heat_risk": 0.65,
+      "overall_risk": "medium", 
+      "recommendation": "Moderate risk - Enhanced risk management advised"
+    },
+    {
+      "location_id": "loc_4",
+      "flood_risk": 0.380,
+      "heat_risk": 0.75,
+      "overall_risk": "medium",
+      "recommendation": "Moderate risk - Enhanced risk management advised"
+    }
+  ]
+}
