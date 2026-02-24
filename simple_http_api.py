@@ -10,11 +10,47 @@ class ClimateRiskHandler(BaseHTTPRequestHandler):
         path = parsed_path.path
         
         if path == '/':
-            response = {
-                "message": "ClimateRisk AI - Simple HTTP Server",
-                "status": "connected",
-                "timestamp": datetime.utcnow().isoformat()
-            }
+            # Serve the dashboard HTML
+            try:
+                with open('frontend/enterprise_dashboard.html', 'r', encoding='utf-8') as f:
+                    content = f.read()
+                self.send_response(200)
+                self.send_header('Content-type', 'text/html')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(content.encode('utf-8'))
+                return
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                error_response = {
+                    "message": "ClimateRisk AI - Simple HTTP Server",
+                    "status": "error",
+                    "error": str(e),
+                    "timestamp": datetime.utcnow().isoformat()
+                }
+                self.wfile.write(json.dumps(error_response).encode())
+                return
+        elif path == '/enterprise_config.json':
+            # Serve the config file
+            try:
+                with open('frontend/enterprise_config.json', 'r', encoding='utf-8') as f:
+                    content = f.read()
+                self.send_response(200)
+                self.send_header('Content-type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(content.encode('utf-8'))
+                return
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}).encode())
+                return
         elif path == '/api/health':
             response = {
                 "status": "healthy",
