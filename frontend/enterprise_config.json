@@ -1,0 +1,17 @@
+{
+  "api_base_url": "http://localhost:8003",
+  "app_name": "ClimateRisk AI Enterprise",
+  "version": "4.0",
+  "features": {
+    "real_time_data": true,
+    "ml_models": true,
+    "data_quality_scoring": true,
+    "enterprise_api": true
+  },
+  "data_sources": {
+    "elevation": "NASA SRTM / Google Elevation",
+    "weather": "OpenWeatherMap API",
+    "land_use": "Copernicus Land Use Data",
+    "hydrological": "Custom Hydrological Analysis"
+  }
+}

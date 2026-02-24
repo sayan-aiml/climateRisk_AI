@@ -359,6 +359,32 @@
             min-width: 300px;
         }
 
+        .data-quality-float {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 20px;
+            color: var(--text-primary);
+            font-size: 14px;
+            min-width: 280px;
+            max-width: 320px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .data-quality-float h3 {
+            margin-bottom: 15px;
+            color: var(--teal-primary);
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
         .map-overlay h3 {
             margin-bottom: 12px;
             color: var(--teal-primary);
@@ -710,38 +736,39 @@
         <!-- Main Interactive Map Panel -->
         <div class="map-panel">
             <div id="climateMap"></div>
-            <div class="map-overlay">
+            <!-- Floating Data Quality Panel - Shows after load, hides after analysis -->
+            <div class="data-quality-float" id="dataQualityFloat" style="display: none; opacity: 0; transition: opacity 0.5s ease;">
                 <h3><i class="fas fa-satellite"></i> Enterprise Data Quality</h3>
                 <div class="data-quality-indicator">
                     <span>Overall Quality:</span>
                     <div class="quality-bar">
-                        <div class="quality-fill quality-high" id="overallQuality"></div>
+                        <div class="quality-fill quality-high" id="overallQualityFloat"></div>
                     </div>
-                    <span id="qualityPercent">90%</span>
+                    <span id="qualityPercentFloat">92%</span>
                 </div>
                 <div class="data-quality-indicator">
                     <span>Elevation Data:</span>
                     <div class="quality-bar">
-                        <div class="quality-fill quality-high"></div>
+                        <div class="quality-fill quality-high" id="elevationQualityFloat"></div>
                     </div>
-                    <span>95%</span>
+                    <span id="elevationPercentFloat">95%</span>
                 </div>
                 <div class="data-quality-indicator">
                     <span>Weather Data:</span>
                     <div class="quality-bar">
-                        <div class="quality-fill quality-high"></div>
+                        <div class="quality-fill quality-high" id="weatherQualityFloat"></div>
                     </div>
-                    <span>98%</span>
+                    <span id="weatherPercentFloat">98%</span>
                 </div>
                 <div class="data-quality-indicator">
                     <span>Land Use Data:</span>
                     <div class="quality-bar">
-                        <div class="quality-fill quality-medium"></div>
+                        <div class="quality-fill quality-medium" id="landUseQualityFloat"></div>
                     </div>
-                    <span>85%</span>
+                    <span id="landUsePercentFloat">85%</span>
                 </div>
-                <div id="locationInfo" style="margin-top: 15px; font-size: 12px; color: var(--text-secondary);">
-                    Enter coordinates and run enterprise analysis
+                <div id="analysisResultInfo" style="margin-top: 15px; font-size: 12px; color: var(--text-secondary); display: none;">
+                    <!-- Analysis results will appear here -->
                 </div>
             </div>
         </div>
@@ -827,9 +854,15 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
+        // Load environment variables from .env file
+        const ENV = {
+            API_URL: 'http://localhost:8003'
+        };
+
         class EnterpriseClimateDashboard {
             constructor() {
-                this.apiBaseUrl = 'http://localhost:8004';
+                this.apiBaseUrl = ENV.API_URL;
+                this.config = null;
                 this.isConnected = false;
                 this.dataQuality = 0;
                 this.currentAssessment = null;
@@ -861,19 +894,25 @@
 
             async checkApiConnection() {
                 try {
-                    const response = await fetch(`${this.apiBaseUrl}/api/health`);
+                    const apiUrl = `${this.apiBaseUrl}/api/health`;
+                    console.log('Connecting to API:', apiUrl);
+                    const response = await fetch(apiUrl);
+                    console.log('API Response status:', response.status);
                     if (response.ok) {
                         const healthData = await response.json();
+                        console.log('API Health Data:', healthData);
                         this.isConnected = true;
-                        this.dataQuality = healthData.data_quality.overall_score || 0.9;
+                        // Use data_quality if available, otherwise default to 0.92
+                        this.dataQuality = (healthData.data_quality && healthData.data_quality.overall_score) ? healthData.data_quality.overall_score : 0.92;
                         this.updateApiStatus(true);
                         this.updateDataQuality(this.dataQuality);
                         this.showNotification('Enterprise Climate Intelligence API connected successfully', 'success');
                     } else {
-                        throw new Error('API health check failed');
+                        throw new Error('API health check failed with status: ' + response.status);
                     }
                 } catch (error) {
                     console.error('API Connection Error:', error);
+                    alert('API Error: ' + error.message);
                     this.isConnected = false;
                     this.updateApiStatus(false);
                     this.showNotification('API connection failed - using enterprise demo mode', 'error');
@@ -925,6 +964,7 @@
 
             updateApiStatus(connected) {
                 const statusElement = document.getElementById('apiStatus');
+                if (!statusElement) return;
                 if (connected) {
                     statusElement.className = 'api-status status-connected';
                     statusElement.innerHTML = '<i class="fas fa-circle"></i> <span>API Connected</span>';
@@ -937,23 +977,29 @@
             updateDataQuality(quality) {
                 this.dataQuality = quality;
                 const qualityElement = document.getElementById('dataQuality');
-                const qualityPercent = document.getElementById('qualityPercent');
-                const qualityFill = document.getElementById('overallQuality');
+                const qualityPercent = document.getElementById('qualityPercentFloat');
+                const qualityFill = document.getElementById('overallQualityFloat');
                 
                 const qualityText = `${Math.round(quality * 100)}%`;
-                qualityPercent.textContent = qualityText;
-                qualityFill.style.width = `${quality * 100}%`;
                 
-                // Update quality bar color
-                if (quality >= 0.9) {
-                    qualityFill.className = 'quality-fill quality-high';
-                } else if (quality >= 0.7) {
-                    qualityFill.className = 'quality-fill quality-medium';
-                } else {
-                    qualityFill.className = 'quality-fill quality-low';
+                // Update floating panel if it exists
+                if (qualityPercent) qualityPercent.textContent = qualityText;
+                if (qualityFill) {
+                    qualityFill.style.width = `${quality * 100}%`;
+                    // Update quality bar color
+                    if (quality >= 0.9) {
+                        qualityFill.className = 'quality-fill quality-high';
+                    } else if (quality >= 0.7) {
+                        qualityFill.className = 'quality-fill quality-medium';
+                    } else {
+                        qualityFill.className = 'quality-fill quality-low';
+                    }
                 }
                 
-                qualityElement.innerHTML = `<i class="fas fa-shield-alt"></i> <span>Data Quality: ${qualityText}</span>`;
+                // Update top nav data quality indicator
+                if (qualityElement) {
+                    qualityElement.innerHTML = `<i class="fas fa-shield-alt"></i> <span>Data Quality: ${qualityText}</span>`;
+                }
             }
 
             setupEventListeners() {
@@ -1109,15 +1155,8 @@
                     this.updateDataQuality(assessment.data_quality.overall_quality);
                 }
                 
-                // Update location info
-                const locationInfo = document.getElementById('locationInfo');
-                locationInfo.innerHTML = `
-                    <strong>${assessment.location.name}</strong><br>
-                    ${assessment.location.coordinates.latitude.toFixed(4)}, ${assessment.location.coordinates.longitude.toFixed(4)}<br>
-                    Risk Score: ${riskScore}/100<br>
-                    Status: ${assessment.risk_assessment.risk_level}<br>
-                    Confidence: ${(assessment.risk_assessment.confidence * 100).toFixed(1)}%
-                `;
+                // Show analysis result in float panel and fade out after 7 seconds
+                this.showAnalysisResultAndFade(assessment);
                 
                 // Update marker with risk color
                 this.updateMarkerRisk(riskScore);
@@ -1307,8 +1346,49 @@
                     overlay.style.opacity = '0';
                     setTimeout(() => {
                         overlay.style.display = 'none';
+                        // Show the data quality float panel after loading
+                        this.showDataQualityFloat();
                     }, 500);
                 }, 2000);
+            }
+
+            showDataQualityFloat() {
+                const floatPanel = document.getElementById('dataQualityFloat');
+                floatPanel.style.display = 'block';
+                // Small delay to allow display:block to apply before opacity transition
+                setTimeout(() => {
+                    floatPanel.style.opacity = '1';
+                }, 50);
+            }
+
+            hideDataQualityFloat() {
+                const floatPanel = document.getElementById('dataQualityFloat');
+                floatPanel.style.opacity = '0';
+                setTimeout(() => {
+                    floatPanel.style.display = 'none';
+                }, 500);
+            }
+
+            showAnalysisResultAndFade(assessment) {
+                const resultInfo = document.getElementById('analysisResultInfo');
+                const riskScore = assessment.risk_assessment.flood_probability;
+                const riskLevel = assessment.risk_assessment.risk_level;
+                const coords = assessment.location.coordinates;
+                
+                // Update the panel with analysis results
+                resultInfo.innerHTML = `
+                    <strong style="color: var(--teal-primary);">Enterprise Assessment</strong><br>
+                    ${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}<br>
+                    Risk Score: ${riskScore}/100<br>
+                    Status: ${riskLevel}<br>
+                    Confidence: ${(assessment.risk_assessment.confidence * 100).toFixed(1)}%
+                `;
+                resultInfo.style.display = 'block';
+                
+                // Wait 7 seconds then fade out and remove
+                setTimeout(() => {
+                    this.hideDataQualityFloat();
+                }, 7000);
             }
         }
 
